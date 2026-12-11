@@ -1,58 +1,33 @@
-# Telesales CRM - نظام إدارة علاقات العملاء للتيل سيلز
+# Telesales CRM
 
-CRM كامل مخصص لشركات التيل سيلز والتسويق.
+نظام إدارة علاقات العملاء للتيل سيلز — Next.js + Prisma + Role-based access
+
+## GitHub
+
+https://github.com/ammarabdelhamid19-lgtm/telesales-crm
 
 ## الأدوار
 
 | الدور | الصلاحيات |
 |-------|-----------|
-| **OWNER** | كل شيء + الإعدادات |
-| **ADMIN** | متابعة الأداء + تعيين الليدز + التقارير |
-| **EMPLOYEE** | ليدزه فقط + تسجيل المكالمات + المهام |
+| OWNER | كل شيء + الإعدادات |
+| ADMIN | تعيين ليدز + تقارير + متابعة |
+| EMPLOYEE | ليدزه + مكالمات + مهام |
 
-## الميزات الكاملة
-
-### الليدز
-- إضافة ليد + استيراد CSV
-- تعيين الليدز للموظفين
-- صفحة تفاصيل الليد مع سجل المكالمات والنشاط
-- فلترة حسب الحالة
-- تحديث الحالة وتسجيل المكالمات
-
-### الموظفين
-- قائمة الموظفين مع معدلات التحويل
-- **صفحة تفاصيل الموظف** (أداؤه + ليدزه + مكالماته + مهامه)
-
-### المهام
-- إنشاء مهام من الواجهة
-- تعيين مهمة لموظف
-- إكمال المهام بـ checkbox
-
-### الإشعارات
-- جرس إشعارات في الشريط الجانبي
-- إشعار عند تعيين ليد
-- إشعار عند تعيين مهمة
-- قراءة فردية / قراءة الكل
-- تحديث تلقائي كل 30 ثانية
-
-### أخرى
-- لوحة تحكم حسب الدور
-- تقارير أداء
-- عربي + إنجليزي (زر EN/عر)
-- واجهة RTL
-
-## التشغيل
+## التشغيل المحلي
 
 ```bash
+git clone https://github.com/ammarabdelhamid19-lgtm/telesales-crm.git
 cd telesales-crm
 npm install
+cp .env.example .env
 npx prisma generate
 npx prisma db push
 npx tsx prisma/seed.ts
 npm run dev
 ```
 
-افتح: http://localhost:3000
+افتح http://localhost:3000
 
 ### حسابات تجريبية
 
@@ -61,23 +36,61 @@ npm run dev
 | مالك | owner@crm.com | owner123 |
 | مدير | admin@crm.com | admin123 |
 | موظف | ahmed@crm.com | emp123 |
-| موظف | sara@crm.com | emp123 |
 
-## استيراد CSV
+## النشر على Vercel (مهم)
 
-أعمدة مدعومة: `name/الاسم`, `phone/التليفون`, `email`, `company`, `source`, `value`, `notes`
+### 1) قاعدة بيانات Postgres (مطلوبة على Vercel)
 
-ملف تجريبي: `sample-leads.csv`
+SQLite لا يعمل على Vercel. أنشئ قاعدة مجانية:
 
-## الربط بـ Vercel
+1. ادخل https://neon.tech وسجّل
+2. Create Project → انسخ `DATABASE_URL`
 
-1. ارفع على GitHub
-2. Vercel → Import
-3. Environment Variables:
-   - `DATABASE_URL` (Neon أو Vercel Postgres)
-   - `NEXTAUTH_SECRET`
-   - `NEXTAUTH_URL`
-4. في `prisma/schema.prisma` غيّر:
-   ```
-   provider = "postgresql"
-   ```
+### 2) تجهيز Prisma للإنتاج
+
+في `prisma/schema.prisma` غيّر:
+
+```prisma
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+```
+
+### 3) ربط المشروع في Vercel
+
+1. ادخل https://vercel.com/new
+2. Import Git Repository → اختر `telesales-crm`
+3. Framework: Next.js (تلقائي)
+4. Environment Variables أضف:
+
+| Name | Value |
+|------|-------|
+| `DATABASE_URL` | رابط Neon Postgres |
+| `NEXTAUTH_SECRET` | نص عشوائي طويل (مثلاً من `openssl rand -base64 32`) |
+| `NEXTAUTH_URL` | `https://your-app.vercel.app` (بعد أول deploy حدّثه) |
+
+5. Deploy
+
+### 4) بعد أول Deploy
+
+من جهازك (مع نفس DATABASE_URL للإنتاج):
+
+```bash
+export DATABASE_URL="postgresql://...neon..."
+npx prisma db push
+npx tsx prisma/seed.ts
+```
+
+أو أضف في package.json script `postinstall`: `prisma generate` (موجود).
+
+ثم حدّث `NEXTAUTH_URL` في Vercel ليطابق الدومين النهائي وأعد Deploy.
+
+## الميزات
+
+- ليدز + تعيين + استيراد CSV
+- تسجيل مكالمات + حالات
+- مهام + إشعارات
+- تقارير أداء
+- عربي / إنجليزي
+- صفحات تفاصيل الليد والموظف
