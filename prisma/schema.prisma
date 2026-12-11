@@ -1,0 +1,138 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  EMPLOYEE
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  INTERESTED
+  FOLLOW_UP
+  NOT_INTERESTED
+  CONVERTED
+  LOST
+}
+
+enum CallOutcome {
+  NO_ANSWER
+  BUSY
+  INTERESTED
+  NOT_INTERESTED
+  CALLBACK
+  CONVERTED
+  WRONG_NUMBER
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String
+  passwordHash  String
+  role          Role      @default(EMPLOYEE)
+  teamId        String?
+  team          Team?     @relation(fields: [teamId], references: [id])
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  assignedLeads Lead[]    @relation("AssignedTo")
+  createdLeads  Lead[]    @relation("CreatedBy")
+  calls         Call[]
+  tasks         Task[]
+  activities    Activity[]
+  notifications Notification[]
+}
+
+model Team {
+  id          String   @id @default(cuid())
+  name        String
+  nameAr      String?
+  description String?
+  createdAt   DateTime @default(now())
+  users       User[]
+  leads       Lead[]
+}
+
+model Lead {
+  id            String     @id @default(cuid())
+  name          String
+  phone         String
+  email         String?
+  company       String?
+  source        String?
+  status        LeadStatus @default(NEW)
+  notes         String?
+  assignedToId  String?
+  assignedTo    User?      @relation("AssignedTo", fields: [assignedToId], references: [id])
+  createdById   String?
+  createdBy     User?      @relation("CreatedBy", fields: [createdById], references: [id])
+  teamId        String?
+  team          Team?      @relation(fields: [teamId], references: [id])
+  value         Float?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  lastContactAt DateTime?
+
+  calls         Call[]
+  tasks         Task[]
+  activities    Activity[]
+}
+
+model Call {
+  id          String      @id @default(cuid())
+  leadId      String
+  lead        Lead        @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User        @relation(fields: [userId], references: [id])
+  outcome     CallOutcome
+  duration    Int?
+  notes       String?
+  createdAt   DateTime    @default(now())
+}
+
+model Task {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  dueDate     DateTime?
+  completed   Boolean  @default(false)
+  leadId      String?
+  lead        Lead?    @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Activity {
+  id        String   @id @default(cuid())
+  type      String
+  message   String
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  leadId    String?
+  lead      Lead?    @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      String
+  link      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
